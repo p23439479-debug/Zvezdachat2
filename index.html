@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ЗвездаЧат</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;background:radial-gradient(circle at 15% 25%,#1a0aa0 0,transparent 45%),radial-gradient(circle at 85% 85%,#8a0016 0,transparent 50%),#02000f}
+.screen{height:100%;display:flex;flex-direction:column;position:relative}
+[hidden]{display:none!important}
+header{margin:12px 12px 6px;padding:8px 10px 8px 16px;border:1px solid rgba(255,255,255,.1);border-radius:24px;background:rgba(255,255,255,.05);backdrop-filter:blur(12px);display:flex;align-items:center;gap:8px;min-height:56px}
+header h1{font-size:20px;margin:0;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header small{display:block;font-size:12px;opacity:.65;font-weight:400}
+button{border:0;color:#fff;font-size:16px;cursor:pointer;font-family:inherit}
+.ic{width:38px;height:38px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);font-size:17px;flex:none}
+.pri{padding:0 16px;border-radius:22px;background:#6d4cff;height:44px}
+input{flex:1;min-width:0;padding:12px 16px;border-radius:22px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:16px;outline:none}
+input:focus-visible,button:focus-visible{outline:2px solid #9d8cff}
+#chats{flex:1;overflow-y:auto;padding:4px 12px 90px}
+.chat{display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;cursor:pointer}
+.chat:active{background:rgba(255,255,255,.08)}
+.av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.12);flex:none}
+.ci{flex:1;min-width:0}
+.ci b{display:block;font-weight:600}
+.ci span{display:block;font-size:14px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm{text-align:right;font-size:12px;opacity:.7;flex:none}
+.bd{display:inline-block;min-width:20px;padding:1px 6px;margin-top:4px;border-radius:10px;background:#6d4cff;font-size:12px;opacity:1;text-align:center}
+.fab{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:#6d4cff;font-size:28px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#list{flex:1;overflow-y:auto;padding:6px 14px;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;font-size:12px;opacity:.6;margin:8px 0 2px}
+.m{max-width:82%;padding:7px 12px;border-radius:16px;background:rgba(255,255,255,.1);align-self:flex-start;word-break:break-word;white-space:pre-wrap}
+.m.me{align-self:flex-end;background:rgba(120,90,255,.45)}
+.m b{display:block;font-size:12px;margin-bottom:1px;font-weight:600}
+.m i{display:block;font-style:normal;font-size:11px;opacity:.55;text-align:right;margin-top:2px}
+.m a{color:#b8adff}
+.m img{display:block;max-width:100%;width:240px;border-radius:12px;margin-top:2px}
+.m.st{background:none;padding:0 4px}
+.m.st .big{font-size:84px;line-height:1.1}
+.empty{opacity:.6;text-align:center;margin-top:30px}
+#typing{height:18px;padding:0 18px;font-size:12px;opacity:.7}
+#err{color:#ff9aa8;padding:0 16px;font-size:14px}
+#chips{display:flex;gap:6px;padding:0 12px 6px;overflow-x:auto}
+#chips button{flex:none;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.1);font-size:14px}
+form{display:flex;gap:8px;padding:4px 12px calc(10px + env(safe-area-inset-bottom,0px));align-items:center}
+#panel{margin:0 12px 6px;border-radius:18px;background:rgba(10,8,40,.9);border:1px solid rgba(255,255,255,.12);height:260px;display:flex;flex-direction:column}
+#tabs{display:flex;gap:6px;padding:8px}
+#tabs button{padding:6px 14px;border-radius:14px;background:rgba(255,255,255,.08)}
+#tabs button.on{background:#6d4cff}
+#pc{flex:1;overflow-y:auto;padding:0 8px 8px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.grid button{background:none;font-size:36px;padding:4px}
+.ggrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.ggrid img{width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer}
+.row{display:flex;gap:6px;margin-bottom:8px}
+.row input{padding:8px 12px;font-size:14px}
+.row button{padding:0 12px;border-radius:16px;background:#6d4cff}
+</style>
+</head>
+<body>
+
+<div id="home" class="screen">
+  <header>
+    <h1>⭐ ЗвездаЧат<small id="online">подключение…</small></h1>
+    <button class="ic" id="snd" title="Звук">🔔</button>
+    <button class="ic" id="ren" title="Сменить имя">✏️</button>
+  </header>
+  <div id="chats"></div>
+  <div id="herr" style="color:#ff9aa8;padding:0 16px"></div>
+  <button class="fab" id="newc" title="Новый чат">＋</button>
+</div>
+
+<div id="room" class="screen" hidden>
+  <header>
+    <button class="ic" id="back">←</button>
+    <div class="av" style="width:38px;height:38px;font-size:20px" id="ra"></div>
+    <h1 id="rt"></h1>
+  </header>
+  <div id="list"></div>
+  <div id="typing"></div>
+  <div id="err"></div>
+  <div id="chips"></div>
+  <div id="panel" hidden>
+    <div id="tabs"><button data-t="s" class="on">Стикеры</button><button data-t="g">GIF</button></div>
+    <div id="pc"></div>
+  </div>
+  <form id="f">
+    <button type="button" class="ic" id="sb">😊</button>
+    <input id="t" placeholder="Сообщение или /помощь" autocomplete="off" maxlength="1000">
+    <button class="pri">➤</button>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL = "https://ptpkdxhqcdidzuztzluj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_fqgLLmDmeqdFswhceQK9hw_6sy1BeAO";
+// Для поиска GIF вставь бесплатный ключ с developers.giphy.com. Без ключа GIF вставляются по ссылке.
+const GIPHY_KEY = "";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.random() * a.length | 0];
+const ask = () => (prompt("Как тебя зовут?", localStorage.getItem("zc_name") || "") || "").trim().slice(0, 30);
+let name = localStorage.getItem("zc_name") || ask() || "Гость";
+localStorage.setItem("zc_name", name);
+let sound = localStorage.getItem("zc_snd") !== "0";
+$("snd").textContent = sound ? "🔔" : "🔕";
+
+let chats = [], last = {}, unread = {}, cur = null, seen = new Set(), lastDay = "", ready = false;
+const clientId = Math.random().toString(36).slice(2);
+const color = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 80% 75%)`; };
+const fmtT = d => new Date(d).toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" });
+const isImg = s => /^https?:\/\/\S+\.(gif|png|jpe?g|webp)(\?\S*)?$/i.test(s);
+
+function beep() {
+  if (!sound) return;
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .08; o.start(); o.stop(a.currentTime + .12); } catch (e) {}
+}
+
+/* ---------- список чатов ---------- */
+function preview(m) {
+  if (!m) return "Нет сообщений";
+  const body = m.kind === "sticker" ? "Стикер " + m.text : (m.kind === "gif" || isImg(m.text)) ? "GIF / картинка" : m.text;
+  return m.name + ": " + body;
+}
+function renderChats() {
+  const box = $("chats"); box.innerHTML = "";
+  [...chats].sort((a, b) => new Date(last[b.id]?.created_at || b.created_at) - new Date(last[a.id]?.created_at || a.created_at)).forEach(c => {
+    const d = document.createElement("div"); d.className = "chat";
+    const av = document.createElement("div"); av.className = "av"; av.textContent = c.emoji;
+    const ci = document.createElement("div"); ci.className = "ci";
+    const b = document.createElement("b"); b.textContent = c.title;
+    const s = document.createElement("span"); s.textContent = preview(last[c.id]);
+    ci.append(b, s);
+    const cm = document.createElement("div"); cm.className = "cm";
+    cm.textContent = last[c.id] ? fmtT(last[c.id].created_at) : "";
+    if (unread[c.id]) { const u = document.createElement("div"); u.className = "bd"; u.textContent = unread[c.id]; cm.append(u); }
+    d.append(av, ci, cm);
+    d.onclick = () => { location.hash = "c" + c.id; };
+    box.append(d);
+  });
+}
+async function loadChats() {
+  const { data: cs, error } = await db.from("chats").select("*").order("id");
+  if (error) { $("herr").textContent = "Нет таблицы chats. Выполни SQL из инструкции. (" + error.message + ")"; return; }
+  chats = cs;
+  const { data: ms } = await db.from("messages").select("chat_id,name,text,kind,created_at").order("created_at", { ascending: false }).limit(300);
+  (ms || []).forEach(m => { if (!last[m.chat_id]) last[m.chat_id] = m; });
+  renderChats(); route();
+}
+$("newc").onclick = async () => {
+  const title = (prompt("Название чата") || "").trim().slice(0, 40);
+  if (!title) return;
+  const { error } = await db.from("chats").insert({ title, emoji: pick(["💬", "🚀", "🌙", "🔥", "🎮", "🎵", "🐱", "🍕", "⚡", "🌈"]) });
+  if (error) $("herr").textContent = "Не создалось: " + error.message;
+};
+
+/* ---------- комната ---------- */
+function route() {
+  const id = +location.hash.slice(2);
+  const c = chats.find(x => x.id === id);
+  if (!c) { cur = null; $("room").hidden = true; $("home").hidden = false; $("panel").hidden = true; renderChats(); return; }
+  openChat(c);
+}
+async function openChat(c) {
+  cur = c; unread[c.id] = 0;
+  $("home").hidden = true; $("room").hidden = false;
+  $("rt").textContent = c.title; $("ra").textContent = c.emoji;
+  $("list").innerHTML = '<div class="empty">Загрузка…</div>'; $("err").textContent = ""; $("typing").textContent = "";
+  seen = new Set(); lastDay = ""; ready = false;
+  const { data, error } = await db.from("messages").select("*").eq("chat_id", c.id).order("created_at", { ascending: false }).limit(150);
+  if (cur !== c) return;
+  if (error) { $("err").textContent = "Не удалось загрузить: " + error.message; return; }
+  $("list").innerHTML = "";
+  if (!data.length) $("list").innerHTML = '<div class="empty">Пока пусто. Напиши первое сообщение.</div>';
+  data.reverse().forEach(add);
+  $("list").scrollTop = $("list").scrollHeight; ready = true;
+}
+$("back").onclick = () => { location.hash = ""; };
+window.addEventListener("hashchange", route);
+
+function linkify(p, text) {
+  text.split(/(https?:\/\/[^\s<]+)/g).forEach((s, i) => {
+    if (i % 2) { const a = document.createElement("a"); a.href = s; a.textContent = s; a.target = "_blank"; a.rel = "noopener noreferrer"; p.append(a); }
+    else if (s) p.append(document.createTextNode(s));
+  });
+}
+function add(m) {
+  if (seen.has(m.id)) return; seen.add(m.id);
+  const list = $("list"); list.querySelector(".empty")?.remove();
+  const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+  const d = new Date(m.created_at), day = d.toLocaleDateString("ru", { day: "numeric", month: "long" });
+  if (day !== lastDay) { lastDay = day; const s = document.createElement("div"); s.className = "day"; s.textContent = day; list.append(s); }
+  const el = document.createElement("div"), mine = m.name === name;
+  el.className = "m" + (mine ? " me" : "") + (m.kind === "sticker" ? " st" : "");
+  const b = document.createElement("b"); b.textContent = m.name; b.style.color = color(m.name); el.append(b);
+  if (m.kind === "sticker") { const s = document.createElement("div"); s.className = "big"; s.textContent = m.text; el.append(s); }
+  else if (m.kind === "gif" || isImg(m.text)) {
+    const im = document.createElement("img"); im.src = m.text; im.loading = "lazy"; im.alt = "GIF";
+    im.onload = () => { if (stick || mine) list.scrollTop = list.scrollHeight; }; el.append(im);
+  } else linkify(el, m.text);
+  const tm = document.createElement("i"); tm.textContent = fmtT(m.created_at); el.append(tm);
+  list.append(el);
+  if (stick || mine) list.scrollTop = list.scrollHeight;
+  if (ready && !mine) beep();
+}
+
+/* ---------- отправка и боты ---------- */
+async function insert(text, kind, who) {
+  const { error } = await db.from("messages").insert({ name: who || name, text, kind: kind || "text", chat_id: cur.id });
+  if (error) { $("err").textContent = "Не отправилось: " + error.message; return false; }
+  return true;
+}
+const bots = {
+  "/кубик": () => ["🎲 КубикБот", "Выпало: " + (1 + Math.random() * 6 | 0)],
+  "/монетка": () => ["🪙 МонеткаБот", pick(["Орёл", "Решка"])],
+  "/шар": a => ["🔮 ШарБот", a ? pick(["Да", "Нет", "Скорее да", "Скорее нет", "Спроси позже", "Определённо да", "Даже не думай"]) : "Задай вопрос: /шар вопрос"],
+  "/время": () => ["⏰ ВремяБот", new Date().toLocaleString("ru")],
+  "/выбор": a => ["🤔 ВыборБот", a.includes("|") ? "Я выбираю: " + pick(a.split("|")).trim() : "Формат: /выбор пицца | суши | плов"],
+  "/счёт": a => {
+    if (!/^[\d+\-*/().%\s]+$/.test(a)) return ["🧮 КалькБот", "Только числа и + - * / ( ). Пример: /счёт 2+2*3"];
+    try { return ["🧮 КалькБот", a + " = " + Function('"use strict";return (' + a + ")")()]; } catch (e) { return ["🧮 КалькБот", "Не получилось посчитать"]; }
+  },
+  "/помощь": () => ["🤖 ЗвездаБот", "Команды: /кубик, /монетка, /шар вопрос, /время, /выбор а | б | в, /счёт 2+2*3"]
+};
+async function send(text, kind) {
+  if (!cur) return;
+  $("err").textContent = "";
+  if (!await insert(text, kind)) return false;
+  if ((kind || "text") === "text" && text[0] === "/") {
+    const [cmd, ...rest] = text.split(/\s+/), f = bots[cmd.toLowerCase()];
+    if (f) { const [who, reply] = f(rest.join(" ").trim()); await insert(reply, "text", who); }
+  }
+  return true;
+}
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const t = $("t"), text = t.value.trim(); if (!text) return;
+  t.value = ""; $("panel").hidden = true;
+  if (!await send(text)) t.value = text;
+});
+[["/кубик", 1], ["/монетка", 1], ["/время", 1], ["/шар ", 0], ["/выбор ", 0], ["/счёт ", 0], ["/помощь", 1]].forEach(([c, now]) => {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = c.trim();
+  b.onclick = () => { if (now) send(c); else { $("t").value = c; $("t").focus(); } };
+  $("chips").append(b);
+});
+
+/* ---------- стикеры и GIF ---------- */
+const STICKERS = "😀 😂 🤣 😍 😎 🥳 😭 😡 🤯 🥶 🤔 🙄 😴 🤡 👻 💀 👽 🤖 💩 🔥 ⭐ ❤️ 💔 👍 👎 👏 🙏 💪 🎉 🍕 🍔 🐱 🐶 🦄 🚀 ⚡ 🌈 🎮 💎 👑".split(" ");
+let tab = "s";
+function renderPanel() {
+  const pc = $("pc"); pc.innerHTML = "";
+  [...$("tabs").children].forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  if (tab === "s") {
+    const g = document.createElement("div"); g.className = "grid";
+    STICKERS.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.textContent = s; b.onclick = () => { send(s, "sticker"); $("panel").hidden = true; }; g.append(b); });
+    pc.append(g); return;
+  }
+  const row = document.createElement("div"); row.className = "row";
+  const inp = document.createElement("input"), go = document.createElement("button");
+  inp.placeholder = GIPHY_KEY ? "Поиск GIF" : "Ссылка на GIF или картинку"; go.type = "button"; go.textContent = GIPHY_KEY ? "Найти" : "Отправить";
+  row.append(inp, go); pc.append(row);
+  const res = document.createElement("div"); res.className = "ggrid"; pc.append(res);
+  const search = async () => {
+    res.innerHTML = "";
+    try {
+      const q = inp.value.trim(), u = "https://api.giphy.com/v1/gifs/" + (q ? "search?q=" + encodeURIComponent(q) + "&" : "trending?") + "api_key=" + GIPHY_KEY + "&limit=24&rating=pg-13";
+      const r = await (await fetch(u)).json();
+      r.data.forEach(g => { const im = document.createElement("img"); im.src = g.images.fixed_height_small.url; im.loading = "lazy"; im.alt = "GIF";
+        im.onclick = () => { send(g.images.fixed_height.url, "gif"); $("panel").hidden = true; }; res.append(im); });
+    } catch (e) { res.textContent = "GIF не загрузились"; }
+  };
+  go.onclick = () => {
+    if (GIPHY_KEY) return search();
+    const u = inp.value.trim();
+    if (/^https?:\/\//.test(u)) { send(u, "gif"); $("panel").hidden = true; } else inp.placeholder = "Нужна ссылка на http(s)";
+  };
+  if (GIPHY_KEY) search();
+}
+$("sb").onclick = () => { $("panel").hidden = !$("panel").hidden; if (!$("panel").hidden) renderPanel(); };
+$("tabs").onclick = e => { if (e.target.dataset.t) { tab = e.target.dataset.t; renderPanel(); } };
+
+/* ---------- настройки ---------- */
+$("snd").onclick = () => { sound = !sound; localStorage.setItem("zc_snd", sound ? "1" : "0"); $("snd").textContent = sound ? "🔔" : "🔕"; };
+$("ren").onclick = () => { const n = ask(); if (n) { name = n; localStorage.setItem("zc_name", n); } };
+
+/* ---------- реальное время ---------- */
+const ch = db.channel("room", { config: { presence: { key: clientId } } });
+const typers = {};
+ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
+    const m = p.new; last[m.chat_id] = m;
+    if (cur && m.chat_id === cur.id) add(m);
+    else { if (m.name !== name) { unread[m.chat_id] = (unread[m.chat_id] || 0) + 1; beep(); } }
+    if (!cur) renderChats();
+  })
+  .on("postgres_changes", { event: "INSERT", schema: "public", table: "chats" }, p => { chats.push(p.new); renderChats(); })
+  .on("presence", { event: "sync" }, () => { $("online").textContent = "онлайн: " + Object.keys(ch.presenceState()).length; })
+  .on("broadcast", { event: "typing" }, ({ payload }) => { typers[payload.name] = { t: Date.now(), chat: payload.chat }; showTyping(); })
+  .subscribe(s => { if (s === "SUBSCRIBED") ch.track({ name }); });
+function showTyping() {
+  const now = Date.now(), who = Object.keys(typers).filter(n => now - typers[n].t < 2500 && n !== name && cur && typers[n].chat === cur.id);
+  $("typing").textContent = who.length ? who.join(", ") + (who.length > 1 ? " печатают…" : " печатает…") : "";
+  if (who.length) setTimeout(showTyping, 2600);
+}
+let lastSent = 0;
+$("t").addEventListener("input", () => {
+  if (cur && Date.now() - lastSent > 1500) { lastSent = Date.now(); ch.send({ type: "broadcast", event: "typing", payload: { name, chat: cur.id } }); }
+});
+loadChats();
+</script>
+</body>
+</html>
