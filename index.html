@@ -1,0 +1,56 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ЗвездаЧат</title>
+<style>
+*{box-sizing:border-box;margin:0;font:16px system-ui;color:#fff}
+body{height:100dvh;background:radial-gradient(circle at 20% 15%,#7c5cff,transparent 45%),radial-gradient(circle at 85% 80%,#ff4d8d,transparent 45%),#0d0b1f;display:flex;flex-direction:column;padding:10px;gap:10px;max-width:600px;margin:auto}
+.g,input,button{background:#ffffff1a;border:1px solid #ffffff33;border-radius:20px;backdrop-filter:blur(18px)}
+input,button{padding:12px 16px}input{width:100%;min-width:0}button:active{transform:scale(.95)}
+header,footer{display:flex;gap:8px;align-items:center}header b{flex:1;font-size:20px}
+main{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.row{padding:16px;animation:in .35s backwards}.m{padding:9px 14px;max-width:80%;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .25s}.me{align-self:flex-end;background:#7c5cff88}
+small{display:block;opacity:.7;font-size:12px}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+</style>
+<header class="g" style="padding:10px"><button id="back" hidden>←</button><b id="title">⭐ ЗвездаЧат</b></header>
+<main id="main"></main><footer id="foot"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ВСТАВЬ СВОИ ДАННЫЕ ИЗ SUPABASE
+const URL_='https://ТВОЙ-ПРОЕКТ.supabase.co', KEY='ТВОЙ_ANON_КЛЮЧ';
+const $=i=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let db,me,cur,names={};
+const must=r=>{if(r.error){alert(r.error.message);throw r.error}return r.data};
+const star=p=>p.username+(p.premium?' ⭐':'');
+function input(ph,type){const i=el('input');i.placeholder=ph;i.type=type||'text';return i}
+function btn(t,f){const b=el('button',null,t);b.onclick=f;return b}
+function auth(){$('back').hidden=true;const u=input('Юзернейм (a-z, 0-9, _)'),p=input('Пароль (от 6 символов)','password');
+const go=async reg=>{const name=u.value.trim().toLowerCase().replace('@','');if(!/^[a-z0-9_]{3,20}$/.test(name))return alert('Юзернейм: 3–20 символов, a-z, 0-9, _');
+const cred={email:name+'@zvezdachat.app',password:p.value};
+must(await (reg?db.auth.signUp(cred):db.auth.signInWithPassword(cred)));
+const {data:{user}}=await db.auth.getUser();
+const has=must(await db.from('profiles').select().eq('id',user.id).maybeSingle());
+if(!has)must(await db.from('profiles').insert({id:user.id,username:name}));start()};
+$('main').replaceChildren(u,p,btn('Войти',()=>go(false)),btn('Регистрация',()=>go(true)));$('foot').replaceChildren()}
+async function start(){const {data:{session}}=await db.auth.getSession();if(!session)return auth();
+me=must(await db.from('profiles').select().eq('id',session.user.id).maybeSingle());if(!me){await db.auth.signOut();return auth()}list()}
+async function list(){cur=null;$('back').hidden=true;$('title').textContent='⭐ '+star(me);
+const chats=must(await db.from('chats').select().order('id',{ascending:false}));
+must(await db.from('profiles').select()).forEach(p=>names[p.id]=p);
+$('main').replaceChildren(...chats.map(c=>{const t=c.kind=='dm'?'💬 @'+star(names[c.a==me.id?c.b:c.a]):'📢 '+c.name;const r=btn(t,()=>open(c,t));r.className='row';return r}));
+$('foot').replaceChildren(btn('✉️ Написать',async()=>{const n=(prompt('Юзернейм')||'').trim().toLowerCase().replace('@','');if(!n)return;
+const o=must(await db.from('profiles').select().eq('username',n).maybeSingle());if(!o||o.id==me.id)return alert('Не найден');names[o.id]=o;
+const [a,b]=[me.id,o.id].sort();let c=must(await db.from('chats').select().eq('a',a).eq('b',b).maybeSingle());
+if(!c)c=must(await db.from('chats').insert({kind:'dm',a,b}).select().single());open(c,'💬 @'+star(o))}),
+btn('📢 Канал',async()=>{const n=(prompt('Название канала')||'').trim();if(n){must(await db.from('chats').insert({kind:'channel',name:n,owner:me.id}));list()}}),
+btn('Выйти',async()=>{await db.auth.signOut();auth()}))}
+function add(m){if(!cur||m.chat!=cur.id||$('m'+m.id))return;const d=el('div','g m'+(m.sender==me.id?' me':''));d.id='m'+m.id;
+const who=names[m.sender];d.append(el('small',null,(who?star(who):'…')+' · '+new Date(m.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})),m.body);$('main').append(d);$('main').scrollTop=1e9}
+async function open(c,title){cur=c;$('back').hidden=false;$('title').textContent=title;$('main').replaceChildren();
+must(await db.from('msgs').select().eq('chat',c.id).order('id',{ascending:false}).limit(100)).reverse().forEach(add);
+if(c.kind=='channel'&&c.owner!=me.id)return $('foot').replaceChildren(el('small',null,'Писать может только автор канала'));
+const i=input('Сообщение'),send=async()=>{const body=i.value.trim();if(!body)return;i.value='';add(must(await db.from('msgs').insert({chat:c.id,body}).select().single()))};
+i.onkeydown=e=>{if(e.key=='Enter')send()};$('foot').replaceChildren(i,btn('➤',send))}
+$('back').onclick=list;
+if(!window.supabase||URL_.includes('ТВОЙ'))$('main').textContent='Вставь в index.html адрес и ключ своего проекта Supabase.';
+else{db=supabase.createClient(URL_,KEY);db.channel('m').on('postgres_changes',{event:'INSERT',schema:'public',table:'msgs'},async p=>{
+if(!names[p.new.sender])names[p.new.sender]=must(await db.from('profiles').select().eq('id',p.new.sender).single());add(p.new)}).subscribe();start()}
+</script></html>
